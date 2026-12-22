@@ -1,95 +1,103 @@
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 categories:
+  - type: 'pre-exclude'
+    when:
+      labels:
+        - 'duplicate'
+        - 'invalid'
+        - 'wontfix'
+
   - title: '🚀 Features & Enhancements'
-    labels:
-      - 'feature'
-      - 'enhancement'
+    semver-increment: 'minor'
+    when:
+      labels:
+        - 'feature'
+        - 'enhancement'
 
   - title: '🐛 Bug Fixes'
-    labels:
-      - 'bug'
+    when:
+      label: 'bug'
 
   - title: '🏗️ Infrastructure & DevOps'
-    labels:
-      - 'infrastructure'
-      - 'deployment'
+    when:
+      labels:
+        - 'infrastructure'
+        - 'deployment'
 
   - title: '🔒 Security & Compliance'
-    labels:
-      - 'security'
-      - 'compliance'
+    when:
+      labels:
+        - 'security'
+        - 'compliance'
 
   - title: '♿ Accessibility'
-    labels:
-      - 'accessibility'
+    when:
+      label: 'accessibility'
 
   - title: '🌐 Internationalization'
-    labels:
-      - 'i18n'
+    when:
+      label: 'i18n'
 
   - title: '🎨 UI/UX Improvements'
-    labels:
-      - 'ui'
+    when:
+      label: 'ui'
 
   - title: '⚡ Performance'
-    labels:
-      - 'performance'
+    when:
+      label: 'performance'
 
   - title: '📚 Documentation'
-    labels:
-      - 'documentation'
+    when:
+      label: 'documentation'
 
   - title: '🔄 Code Quality & Refactoring'
-    labels:
-      - 'refactor'
-      - 'quality-checks'
+    when:
+      labels:
+        - 'refactor'
+        - 'quality-checks'
 
   - title: '📦 Dependencies'
-    labels:
-      - 'dependencies'
+    when:
+      label: 'dependencies'
 
   - title: '🤖 GitHub Copilot & AI'
-    labels:
-      - 'copilot'
-      - 'agents'
-      - 'skills'
+    when:
+      labels:
+        - 'copilot'
+        - 'agents'
+        - 'skills'
 
   - title: '🔍 Content & SEO'
-    labels:
-      - 'content-blog'
-      - 'content-pages'
-      - 'content-projects'
-      - 'content-services'
-      - 'seo'
+    when:
+      labels:
+        - 'content-blog'
+        - 'content-pages'
+        - 'content-projects'
+        - 'content-services'
+        - 'seo'
 
   - title: '🎯 Specific Areas'
-    labels:
-      - 'area-blacktrigram'
-      - 'area-cia'
-      - 'area-compliance'
-      - 'area-homepage'
+    when:
+      labels:
+        - 'area-blacktrigram'
+        - 'area-cia'
+        - 'area-compliance'
+        - 'area-homepage'
 
-change-template: '- $TITLE @$AUTHOR (#$NUMBER)'
+  - type: 'version-resolver'
+    semver-increment: 'patch'
+    when:
+      labels:
+        - 'bug'
+        - 'security'
+        - 'dependencies'
+
+  - type: 'version-resolver'
+    semver-increment: 'patch'
+
+change-template: '- $CHANGE_TITLE @$CHANGE_AUTHOR ($CHANGE_REFERENCE)'
 change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
-
-exclude-labels:
-  - 'duplicate'
-  - 'invalid'
-  - 'wontfix'
-version-resolver:
-  major:
-    labels: []
-  minor:
-    labels:
-      - 'feature'
-      - 'enhancement'
-  patch:
-    labels:
-      - 'bug'
-      - 'security'
-      - 'dependencies'
-  default: patch
 
 autolabeler:
   - label: 'feature'
