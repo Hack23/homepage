@@ -4,8 +4,8 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited]
 
-# Set default permissions to read-only
-permissions: read-all
+# Jobs declare only the permissions they require.
+permissions: {}
 
 jobs:
   labeler:

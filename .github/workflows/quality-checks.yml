@@ -26,16 +26,16 @@ jobs:
         with:
           node-version: '26'
 
-      - name: Cache npm global packages
+      - name: Cache npm packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-global-${{ hashFiles('**/package-lock.json') }}-htmlhint
+          key: ${{ runner.os }}-npm-htmlhint-${{ hashFiles('package-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-npm-global-
+            ${{ runner.os }}-npm-
 
-      - name: Install HTMLHint
-        run: npm install -g htmlhint
+      - name: Install lockfile-pinned dependencies
+        run: npm ci --ignore-scripts
 
       - name: Validate HTML
         run: |
@@ -43,7 +43,7 @@ jobs:
           echo ""
           
           # Run HTMLHint on all HTML files and capture results
-          if htmlhint *.html > htmlhint-report.txt 2>&1; then
+          if ./node_modules/.bin/htmlhint *.html > htmlhint-report.txt 2>&1; then
             echo "✅ All HTML files passed validation"
             cat htmlhint-report.txt
           else
@@ -83,9 +83,9 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-linkinator6-${{ hashFiles('**/package-lock.json') }}
+          key: ${{ runner.os }}-npm-linkinator-${{ hashFiles('package-lock.json') }}
           restore-keys: |
-            ${{ runner.os }}-npm-linkinator6-
+            ${{ runner.os }}-npm-
 
       - name: Cache apt packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -95,12 +95,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-apt-
 
-      - name: Install linkinator@6
-        run: |
-          echo "Installing linkinator v6 (v7.5.2 has module resolution bug)..."
-          npm install -g linkinator@6
-          linkinator --version
-          echo "✅ linkinator v6 installed successfully"
+      - name: Install lockfile-pinned dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Verify lockfile-pinned linkinator
+        run: ./node_modules/.bin/linkinator --version
 
       - name: Install jq
         run: sudo apt-get update && sudo apt-get install -y jq
@@ -118,8 +117,8 @@ jobs:
           echo ""
           echo "🔗 Checking internal links on localhost..."
           
-          # Check links on localhost using global linkinator v6 (v7.5.2 has module resolution bug)
-          linkinator http://localhost:8080/ \
+          # Use the repository's lockfile-pinned linkinator version.
+          ./node_modules/.bin/linkinator http://localhost:8080/ \
             --recurse \
             --skip "^(?!http://localhost:8080)" \
             --format json > internal-links-report.json || true
@@ -152,7 +151,7 @@ jobs:
           
           # Check external links on deployed site (less frequently)
           # Only check key pages to avoid rate limiting
-          linkinator https://hack23.com/ \
+          ./node_modules/.bin/linkinator https://hack23.com/ \
             --skip "(fonts\.googleapis\.com|fonts\.gstatic\.com|github\.com)" \
             --timeout 30000 \
             --format json > external-links-report.json || true

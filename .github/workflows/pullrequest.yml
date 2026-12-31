@@ -45,6 +45,9 @@ jobs:
         with:
           node-version: '26'
 
+      - name: Install lockfile-pinned dependencies
+        run: npm ci --ignore-scripts
+
       # HTML Validation - Ensure all HTML files are valid HTML5
       - name: Validate HTML
         uses: Cyb3r-Jak3/html5validator-action@4ea5e57383ed7e14432ebbaae1b64893b7c5210b # v8.0.0
@@ -53,17 +56,8 @@ jobs:
           css: false
           blacklist: docs
 
-      # Link Checking - Verify internal links using linkinator with npx
+      # Link Checking - Verify internal links using the lockfile-pinned linkinator.
       # Note: jq is pre-installed on ubuntu-latest, no sudo installation needed
-      # Using linkinator@6 because v7.5.2 has module resolution bug
-      
-      - name: Verify linkinator@6 installation
-        run: |
-          echo "Installing and verifying linkinator v6..."
-          # Force install linkinator@6 to ensure it's available
-          npm install -g linkinator@6
-          linkinator --version
-          echo "✅ linkinator v6 installed successfully"
 
       - name: Check Links
         run: |
@@ -78,9 +72,9 @@ jobs:
           echo ""
           echo "🔗 Checking internal links on localhost..."
           
-          # Check links on localhost using global linkinator v6 (v7.5.2 has module resolution bug)
+          # Check links on localhost using the repository's lockfile-pinned linkinator.
           # Increased timeout and concurrency to handle large site crawls
-          linkinator http://localhost:8080/ \
+          ./node_modules/.bin/linkinator http://localhost:8080/ \
             --recurse \
             --skip "^(?!http://localhost:8080)" \
             --timeout 30000 \

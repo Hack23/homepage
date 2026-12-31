@@ -3,7 +3,7 @@ on:
   push:
     branches:
       - master
-permissions: read-all
+permissions: {}
 
 env:
   AWS_REGION : "us-east-1"
@@ -14,6 +14,7 @@ jobs:
   deploy:
     runs-on: ubuntu-26.04
     permissions:
+      contents: read      # Required for actions/checkout
       id-token: write    # Required for SLSA provenance and SBOM attestation
       issues: write       # Updated to write for release-drafter
     steps:
