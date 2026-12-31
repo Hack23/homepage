@@ -16,7 +16,6 @@
     "@playwright/mcp": "0.0.88",
     "clean-css-cli": "5.6.3",
     "glob": "15.0.20",
-    "html-minifier-terser": "8.0.0",
     "html-validate": "11.30.0",
     "htmlhint": "1.9.2",
     "linkinator": "8.1.0",
@@ -24,8 +23,17 @@
     "terser": "5.51.4"
   },
   "overrides": {
-    "brace-expansion": "5.0.5",
-    "minimatch": "10.2.4"
+    "@modelcontextprotocol/server-filesystem": {
+      "glob": "15.0.20"
+    },
+    "brace-expansion": "5.0.12",
+    "htmlhint": {
+      "glob": "14.0.9"
+    },
+    "linkinator": {
+      "glob": "15.0.20"
+    },
+    "minimatch": "11.0.31"
   },
   "engines": {
     "node": ">=26.0.0",
