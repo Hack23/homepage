@@ -43,7 +43,7 @@ jobs:
           echo ""
           
           # Run HTMLHint on all HTML files and capture results
-          if ./node_modules/.bin/htmlhint *.html > htmlhint-report.txt 2>&1; then
+          if node --require ./.github/scripts/htmlhint-glob-compat.cjs ./node_modules/htmlhint/bin/htmlhint *.html > htmlhint-report.txt 2>&1; then
             echo "✅ All HTML files passed validation"
             cat htmlhint-report.txt
           else
