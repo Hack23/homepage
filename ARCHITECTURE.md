@@ -220,10 +220,10 @@ hack23-homepage/
 | **DR Hosting** | GitHub Pages | Free fallback origin via Route53 health-check failover |
 | **CI/CD** | GitHub Actions (10 workflows) | Automated build, validate, scan, deploy, release pipeline |
 | **Security Scanning** | CodeQL, OWASP ZAP, OpenSSF Scorecard, Dependency Review | Multi-layer security scanning |
-| **Quality** | HTMLHint, Lighthouse CI, html5validator, Linkinator | Content validation and performance |
+| **Quality** | `htmlhint` 1.9.2, `html-validate` 11.30.0, `linkinator` 8.1.0 (package-pinned); HTML5 Validator and Lighthouse CI (workflow-managed) | Content validation and performance |
 | **Build Hardening** | StepSecurity Harden Runner | Runtime egress filtering and process monitoring |
 | **Supply Chain** | SLSA Build Level 3, Anchore Syft (SBOM), GitHub Attestations | Build provenance, SBOM, signed releases |
-| **Build Tooling** | Node.js (LTS), `dra1ex/minify-action` | HTML/CSS/JS minification |
+| **Build Tooling** | Node.js `>=26.0.0`, npm `>=10.0.0`, package-pinned development tools, and SHA-pinned `dra1ex/minify-action` in workflows | Development and deployment tooling; not required at runtime |
 | **AI Tooling** | GitHub Copilot, 58 skills, 8 custom agents, MCP servers | DevSecOps assistance |
 
 ---

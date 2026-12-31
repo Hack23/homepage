@@ -85,13 +85,25 @@ All documentation follows enterprise-grade security standards defined in our [IS
 
 ## 🛠️ Development & Build Information
 
-This is a static HTML/CSS website with automated CI/CD pipelines and comprehensive quality checks.
+This is a static HTML/CSS website with automated CI/CD pipelines and comprehensive quality checks. Node.js and npm are used for development and validation only; the deployed site has no server-side runtime or application framework.
 
 ### 📋 Technical Requirements
 
-- **Node.js:** Version 26 (Current)
-- **Browser Testing:** Chrome/Chromium (for Lighthouse and accessibility audits)
+- **Node.js:** `>=26.0.0`
+- **npm:** `>=10.0.0`
+- **Browser Testing:** Chrome/Chromium for browser-based audits
 - **CI/CD:** GitHub Actions with automated deployments
+
+These minimum versions come from `package.json`; GitHub Actions currently use Node.js 26. Run `npm ci` to install the lockfile-pinned, development-only toolchain. It includes HTMLHint, html-validate, Linkinator, npm-check-updates, CSS/HTML/JavaScript minification tools, and local MCP/Playwright tooling. The deployed site does not require Node.js.
+
+### 🧰 Available npm Scripts
+
+| Command | Purpose |
+|---------|---------|
+| `npm run lint:html` | Lint HTML files with HTMLHint |
+| `npm run validate:html` | Validate HTML files with html-validate |
+| `npm run check:links` | Check links with Linkinator |
+| `npm run check:updates` | Check for newer package versions with npm-check-updates |
 
 ### 🏗️ Build & Deploy
 
@@ -1103,8 +1115,8 @@ This repository implements comprehensive automated quality checks to ensure code
 
 ### Automated Checks
 
-- **HTML Validation**: All 74 HTML files are automatically validated using HTMLHint on every push and pull request
-- **Link Checking**: Internal and external links are checked using Linkinator to prevent broken links
+- **HTML Validation**: HTMLHint runs in CI; the repository also provides HTMLHint and html-validate npm scripts
+- **Link Checking**: Linkinator checks internal and external links to prevent broken links
 - **Security Scanning**: ZAP (Zed Attack Proxy) performs security vulnerability scanning on the deployed site
 - **Performance Audits**: Lighthouse audits monitor performance, accessibility, and SEO metrics
 - **Supply Chain Security**: OpenSSF Scorecard and Dependabot monitor dependencies and security best practices
@@ -1112,24 +1124,24 @@ This repository implements comprehensive automated quality checks to ensure code
 ### Running Quality Checks Locally
 
 ```bash
-# Install tools
-npm install -g htmlhint linkinator
+# Install the exact development-tool versions from package-lock.json
+npm ci
 
-# Validate HTML files
-htmlhint *.html
+# Run repository-defined checks
+npm run lint:html
+npm run validate:html
+npm run check:links
 
-# Check internal links (requires local server)
-python3 -m http.server 8080 &
-linkinator http://localhost:8080/ --recurse --skip "^(?!http://localhost:8080)"
-
-# Check external links (sample)
-linkinator https://hack23.com/ --timeout 30000
+# Check for available dependency updates
+npm run check:updates
 ```
+
+These npm scripts use the versions pinned in `package.json` and `package-lock.json`. CI may install separate workflow-managed tool versions where required for compatibility.
 
 ### Quality Reports
 
 Quality check reports are available as artifacts in the [Quality Checks workflow](https://github.com/Hack23/homepage/actions/workflows/quality-checks.yml):
-- `htmlhint-report`: HTML validation results for all 74 files
+- `htmlhint-report`: HTML lint results
 - `link-checker-reports`: Internal and external link checking results
 
 ---
