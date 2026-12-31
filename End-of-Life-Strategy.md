@@ -50,7 +50,7 @@ The Hack23 Homepage (`hack23.com`) is a **static HTML5/CSS3 corporate website** 
 The site will continue to operate against current web standards indefinitely. EOL planning therefore focuses on three layered concerns:
 
 1. **🌐 Web platform standards** — HTML5, CSS3, ECMAScript baseline, Schema.org, OpenGraph (effectively perpetual)
-2. **🔨 Build & validation tooling** — Node.js, npm, GitHub Actions, OWASP ZAP, Lighthouse CI, HTMLHint, html5validator
+2. **🔨 Build & validation tooling** — Node.js/npm and the pinned development tools in `package.json`, plus separately managed GitHub Actions checks
 3. **☁️ Hosting & delivery infrastructure** — AWS S3, CloudFront, Route53, ACM, GitHub Pages (DR)
 
 This strategy aligns with the **"Living on the Edge"** philosophy of the [Hack23 Vulnerability Management Policy](https://github.com/Hack23/ISMS-PUBLIC/blob/main/Vulnerability_Management.md): keep tooling on the latest stable line, with comprehensive automated testing and SLSA Level 3 attestation gating each release.
@@ -96,25 +96,18 @@ mindmap
       🏠 GitHub Pages (DR)
         ⏰ EOL: GitHub-managed
     (🔨 Build & Validation Tooling)
-      ☕ Node.js (LTS baseline + current-version compatibility testing)
+      ☕ Node.js >=26 (CI uses 26)
         ⏰ Lifecycle: Node release schedule
-        🔄 LTS rotation tracked annually; selected workflows may also use newer major releases (e.g., v24/v25) for forward-compatibility validation
-      📦 npm + npx
+      📦 npm >=10
         ⏰ Bundled with Node.js
-      ⚙️ GitHub Actions
-        ⏰ EOL: GitHub-managed; SHA-pinned actions
-      🛡️ StepSecurity Harden Runner
-        ⏰ EOL: Active OSS, monthly releases
-      🔍 OWASP ZAP
-        ⏰ EOL: Active OSS, semi-annual major releases
-      💡 Lighthouse CI
-        ⏰ EOL: Google-maintained
-      ✅ HTMLHint, html5validator, Linkinator
-        ⏰ EOL: Active OSS
-      🗜️ dra1ex/minify-action
-        ⏰ EOL: SHA-pinned action
-      📋 Anchore Syft (SBOM)
-        ⏰ EOL: Anchore-maintained OSS
+      ✅ HTMLHint, html-validate, Linkinator, npm-check-updates
+        ⏰ Versions pinned in package.json and package-lock.json
+      🗜️ clean-css-cli, html-minifier-terser, Terser
+        ⏰ Versions pinned in package.json and package-lock.json
+      🔌 MCP servers and Playwright MCP
+        ⏰ Development and agent tooling; versions pinned in package.json
+      ⚙️ GitHub Actions validation and security tools
+        ⏰ Workflow-managed; lifecycle tracked separately from npm packages
     (🤖 AI & DevSecOps Tooling)
       🤖 GitHub Copilot
         ⏰ EOL: GitHub-managed product
@@ -125,6 +118,25 @@ mindmap
       🔌 MCP Servers (github, filesystem, git, memory, sequential-thinking, playwright, brave-search, aws-knowledge)
         ⏰ EOL: Per-server upstream lifecycle
 ```
+
+The package-managed toolchain is development-only; the published site remains static HTML/CSS with no Node.js runtime. `package.json` declares Node.js `>=26.0.0` and npm `>=10.0.0`; the workflows currently use Node.js 26. Direct development dependencies are pinned as follows:
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `@modelcontextprotocol/server-filesystem` | `2026.8.31` | Local filesystem MCP server |
+| `@modelcontextprotocol/server-memory` | `2026.8.31` | Local memory MCP server |
+| `@modelcontextprotocol/server-sequential-thinking` | `2026.8.31` | Local sequential-thinking MCP server |
+| `@playwright/mcp` | `0.0.88` | Browser automation MCP server |
+| `clean-css-cli` | `5.6.3` | CSS minification tooling |
+| `glob` | `15.0.20` | File matching tooling |
+| `html-minifier-terser` | `8.0.0` | HTML minification tooling |
+| `html-validate` | `11.30.0` | HTML validation |
+| `htmlhint` | `1.9.2` | HTML linting |
+| `linkinator` | `8.1.0` | Link checking |
+| `npm-check-updates` | `23.1.1` | Dependency update discovery |
+| `terser` | `5.51.4` | JavaScript minification tooling |
+
+The manifest also overrides `brace-expansion` to `5.0.5` and `minimatch` to `10.2.4`. The npm scripts are `lint:html`, `validate:html`, `check:links`, and `check:updates`. CI-only checks and their independently managed actions or tools are tracked in the workflow files, not represented as package dependencies.
 
 ---
 
@@ -145,15 +157,18 @@ mindmap
 
 | Component | Current Version Source | LTS Strategy | EOL Trigger | Action Plan |
 |-----------|------------------------|--------------|-------------|-------------|
-| **Node.js** | `.github/workflows/copilot-setup-steps.yml` + `actions/setup-node@v6.4.0` | Active LTS | Active LTS goes EOL per [nodejs.org/en/about/previous-releases](https://nodejs.org/en/about/previous-releases) | Bump to next LTS within 60 days of new LTS GA; test all workflows on PR |
+| **Node.js** | `package.json` requires `>=26.0.0`; workflows currently use `26` | Supported release line | Node.js release schedule | Track the next supported LTS; update `engines`, workflow pins, and run all checks before dropping the current baseline |
+| **npm** | `package.json` requires `>=10.0.0`; bundled with Node.js | Supported with the selected Node.js release | Node.js/npm compatibility | Update the minimum when the project adopts a newer supported npm baseline |
+| **npm development dependencies** | Exact versions in `package.json` and `package-lock.json` | Pinned; review for maintained releases | Upstream project EOL or vulnerability | Review Dependabot and `npm run check:updates` findings; update the manifest and lockfile, then run the npm scripts and CI |
 | **GitHub Actions runners** | `ubuntu-26.04` | GitHub-managed | GitHub deprecation notice | Track GitHub Actions changelog; upgrade to next Ubuntu LTS when released |
 | **StepSecurity Harden Runner** | SHA-pinned (`v2.19.0` as of 2026-04) | Latest stable | Project EOL | Dependabot tracks; review monthly |
 | **OWASP ZAP (`ghcr.io/zaproxy/zaproxy:stable`)** | `:stable` tag | Stable channel | OWASP ZAP project EOL | Migrate to successor scanner if announced |
 | **Lighthouse CI** | `treosh/lighthouse-ci-action` | Latest stable | Action archived | Pin to last working SHA; evaluate alternatives (e.g., `chrome-launcher` direct) |
-| **HTMLHint** | npm latest | Latest stable | Project archived | Replace with `htmlvalidate` or custom validator |
-| **html5validator** | PyPI | Latest stable | Project archived | Switch to W3C Validator API directly |
-| **Linkinator** | npm latest | Latest stable | Project archived | Replace with `lychee` or `markdown-link-check` |
-| **Minify Action (`dra1ex/minify-action`)** | SHA-pinned | Latest stable | Action archived | Pin to last good SHA; replace with `htmlnano` + `cssnano` script |
+| **HTMLHint / html-validate** | `htmlhint` `1.9.2` / `html-validate` `11.30.0` in `package.json`; HTMLHint is also installed by CI | Pinned npm releases | Upstream project EOL | Replace or migrate only if an upstream project is archived or no longer meets validation needs |
+| **Linkinator** | `8.1.0` in `package.json`; quality workflow separately installs v6 | Pinned locally; CI-managed version | Upstream project EOL or CI incompatibility | Keep the local package and CI version distinction explicit; align them when workflow compatibility permits |
+| **HTML5 Validator, Lighthouse CI, OWASP ZAP** | CI/workflow-managed; not declared in `package.json` | Workflow-specific | Upstream project or action EOL | Track the referenced action/tool and replace it if archived or unsupported |
+| **Minification tools** | `clean-css-cli` `5.6.3`, `html-minifier-terser` `8.0.0`, `terser` `5.51.4` in `package.json` | Pinned npm releases | Upstream project EOL | Replace with maintained equivalents if required; validate generated output before deployment |
+| **Minify Action** | `dra1ex/minify-action@v1.0.3`, SHA-pinned in deployment/release workflows | Workflow-managed | Action archived or unsupported | Replace with a maintained workflow action or a verified npm-based step; validate generated output |
 | **anchore/sbom-action (Syft)** | SHA-pinned | Latest stable | Project EOL | Anchore Syft is actively maintained; track Anchore announcements |
 | **actions/attest-build-provenance, attest-sbom** | SHA-pinned | GitHub-maintained | GitHub deprecation | Track GitHub Actions security blog |
 
@@ -185,7 +200,8 @@ A formal EOL review is triggered by **any** of the following:
 
 | Trigger | Detected By | Response Time | Action |
 |---------|-------------|---------------|--------|
-| Node.js LTS reaches end of "Active LTS" phase | Dependabot / CI failure | Within 60 days | Bump to next LTS in `setup-node@vX` action `node-version` input |
+| Node.js 26 or the project's supported Node.js baseline approaches EOL | Node.js release schedule / CI failure | Within 60 days of the next supported LTS becoming available | Update `package.json` engines and workflow `node-version` pins; run all checks before removing the old baseline |
+| A pinned npm development dependency is archived or has a critical vulnerability | Dependabot / upstream notice | Per vulnerability SLA or within 30 days for EOL | Update or replace the dependency in `package.json` and `package-lock.json`; run the npm scripts and CI |
 | GitHub Action archived/deprecated | Dependabot alert | Within 30 days | Replace with maintained equivalent; SHA-pin |
 | AWS service deprecation notice | AWS Health Dashboard | Per AWS deadline | Migrate per AWS guidance; rehearse in staging |
 | Critical CVE (CVSS ≥ 9.0) in build tooling | OpenSSF Scorecard / Dependabot | Within 7 days (per Vulnerability Management SLA) | Patch, regenerate SLSA attestation, redeploy |
@@ -231,7 +247,7 @@ Each evolution requires updates to: ARCHITECTURE.md, SECURITY_ARCHITECTURE.md, T
 |----------|---------|-------|----------|
 | **Dependency / Action review** | Weekly (Dependabot) | CEO | Dependabot PRs |
 | **Stack EOL review** | Quarterly | CEO | Updated tables in this document |
-| **Node LTS bump** | At each new LTS | CEO | `setup-node` action input bumped, CI green |
+| **Node.js baseline review** | At each new LTS | CEO | `package.json` engines and workflow pins reviewed; CI green |
 | **AWS deprecation watch** | Continuous (AWS Health) | CEO | AWS Health Dashboard subscription |
 | **Browser baseline review** | Annual | CEO | Lighthouse + caniuse audit |
 | **Sunset rehearsal** | Documented; not rehearsed (low value) | CEO | This document |

@@ -81,10 +81,11 @@ The Hack23 homepage repository implements a comprehensive CI/CD pipeline using *
 ### Technology Stack
 
 - **Platform**: GitHub Actions
+- **Node.js**: Workflows use Node.js 26; `package.json` declares Node.js `>=26.0.0` and npm `>=10.0.0`
 - **Deployment**: AWS S3, CloudFront, AWS IAM (OIDC)
 - **Security**: StepSecurity Harden Runner, ZAP, CodeQL, OpenSSF Scorecard
-- **Quality**: HTMLHint, Linkinator, Lighthouse CI, HTML5 Validator
-- **Optimization**: Minify Action, GitHub Actions Cache
+- **Quality**: Package-pinned local HTMLHint, html-validate, and Linkinator; CI separately installs HTMLHint and Linkinator v6, with workflow-managed Lighthouse CI and HTML5 Validator
+- **Optimization**: SHA-pinned `dra1ex/minify-action` in deployment/release workflows; package-pinned npm minification utilities are separate development dependencies; GitHub Actions Cache is workflow-managed
 
 ---
 
@@ -270,7 +271,7 @@ graph TB
         A1[Checkout] --> A2[Setup Node.js 26]
         A2 --> A3[Cache NPM]
         A3 --> A4[Install HTMLHint]
-        A4 --> A5[Validate 74 HTML Files]
+        A4 --> A5[Validate HTML Files]
         A5 --> A6[Upload Report]
     end
     
@@ -304,7 +305,7 @@ graph TB
 #### Job 1: HTML Validation
 
 **Technology**: HTMLHint (global npm installation)  
-**Scope**: All 74 HTML files in repository root  
+**Scope**: HTML files in repository root
 **Configuration**: `.htmlhintrc`
 
 **Validation Rules**:
