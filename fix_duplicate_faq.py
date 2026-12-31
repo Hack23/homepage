@@ -15,14 +15,113 @@ Historical Context:
 - Ran once on November 26, 2025
 - All fixes have been validated and committed
 
-CodeQL Alert (py/redos):
-- Line 23 contains a regex pattern that could cause exponential backtracking
-- This is acceptable for a one-time reference script
-- If reusing this pattern, consider using a simpler approach or atomic groups
+The historical fixer parses JSON-LD with Python's JSON parser rather than matching
+nested schema structures with regular expressions.
 """
 
-import re
+import json
 from pathlib import Path
+
+
+JSON_LD_OPEN = '<script type="application/ld+json">'
+JSON_LD_CLOSE = "</script>"
+FAQ_SCHEMA_COMMENTS = (
+    "<!-- FAQ Schema for SEO -->",
+    "<!-- FAQ Schema Markup for SEO -->",
+)
+
+
+def _json_ld_scripts(content: str):
+    """Yield JSON-LD script spans and parsed payloads."""
+    search_from = 0
+    while True:
+        script_start = content.find(JSON_LD_OPEN, search_from)
+        if script_start == -1:
+            return
+
+        payload_start = script_start + len(JSON_LD_OPEN)
+        script_end = content.find(JSON_LD_CLOSE, payload_start)
+        if script_end == -1:
+            raise ValueError("Unclosed JSON-LD script element")
+
+        script_end += len(JSON_LD_CLOSE)
+        payload = json.loads(content[payload_start:script_end - len(JSON_LD_CLOSE)])
+        yield script_start, payload_start, script_end, payload
+        search_from = script_end
+
+
+def _faqpage_count(value) -> int:
+    if isinstance(value, dict):
+        return int(value.get("@type") == "FAQPage") + sum(
+            _faqpage_count(child) for child in value.values()
+        )
+    if isinstance(value, list):
+        return sum(_faqpage_count(child) for child in value)
+    return 0
+
+
+def _remove_standalone_faqpage(content: str) -> str:
+    for script_start, _payload_start, script_end, schema in _json_ld_scripts(content):
+        if not isinstance(schema, dict) or schema.get("@type") != "FAQPage":
+            continue
+
+        comment_start = -1
+        comment_length = 0
+        for marker in FAQ_SCHEMA_COMMENTS:
+            marker_start = content.rfind(marker, 0, script_start)
+            if marker_start > comment_start:
+                comment_start = marker_start
+                comment_length = len(marker)
+
+        if (
+            comment_start == -1
+            or content[comment_start + comment_length:script_start].strip()
+        ):
+            continue
+
+        return content[:comment_start] + content[script_end:]
+
+    return content
+
+
+def _remove_faqpage_from_graph(content: str) -> str:
+    for _script_start, payload_start, script_end, schema in _json_ld_scripts(content):
+        if not isinstance(schema, dict) or not isinstance(schema.get("@graph"), list):
+            continue
+
+        graph = schema["@graph"]
+        faqpage_index = next(
+            (
+                index
+                for index, item in enumerate(graph)
+                if isinstance(item, dict) and item.get("@type") == "FAQPage"
+            ),
+            None,
+        )
+        if faqpage_index is None:
+            continue
+
+        del graph[faqpage_index]
+        payload_end = script_end - len(JSON_LD_CLOSE)
+        original_payload = content[payload_start:payload_end]
+        leading_whitespace = original_payload[
+            :len(original_payload) - len(original_payload.lstrip())
+        ]
+        trailing_whitespace = original_payload[len(original_payload.rstrip()):]
+        base_indent = leading_whitespace.rsplit("\n", 1)[-1]
+        formatted_payload = json.dumps(schema, ensure_ascii=False, indent=2)
+        formatted_payload = formatted_payload.replace("\n", "\n" + base_indent)
+
+        return (
+            content[:payload_start]
+            + leading_whitespace
+            + formatted_payload
+            + trailing_whitespace
+            + content[payload_end:]
+        )
+
+    return content
+
 
 def fix_duplicate_faqpage(file_path: Path) -> bool:
     """
@@ -36,45 +135,26 @@ def fix_duplicate_faqpage(file_path: Path) -> bool:
     content = file_path.read_text(encoding='utf-8')
     original_content = content
     
-    # Find all FAQPage occurrences
-    faqpage_pattern = r'(\{\s*"@type":\s*"FAQPage"[^}]*"mainEntity":\s*\[[^\]]*(?:\{[^\}]*\}[^\]]*)*\]\s*\})'
-    matches = list(re.finditer(faqpage_pattern, content, re.DOTALL))
-    
-    if len(matches) < 2:
-        print(f"  ✓ Only {len(matches)} FAQPage found - no duplicates")
+    faqpage_count = sum(
+        _faqpage_count(schema) for *_spans, schema in _json_ld_scripts(content)
+    )
+    if faqpage_count < 2:
+        print(f"  ✓ Only {faqpage_count} FAQPage found - no duplicates")
         return False
     
-    print(f"  Found {len(matches)} FAQPage schemas")
-    
-    # Strategy: Remove the first FAQPage along with its script tag wrapper if it exists
-    # We need to be more careful and look for the pattern of the first FAQ
-    
-    # Pattern 1: Standalone script tag with FAQPage (like in index.html)
-    pattern1 = r'\n\s*<!-- FAQ Schema for SEO -->\s*\n\s*<script type="application/ld\+json">\s*\n\s*\{\s*\n\s*"@context":\s*"https://schema\.org",\s*\n\s*"@type":\s*"FAQPage",\s*\n\s*"mainEntity":\s*\[.*?\]\s*\n\s*\}\s*\n\s*</script>\s*\n'
-    
-    if re.search(pattern1, content, re.DOTALL):
-        print("  Removing standalone FAQPage schema (pattern 1)...")
-        content = re.sub(pattern1, '\n', content, count=1, flags=re.DOTALL)
-        if content != original_content:
-            file_path.write_text(content, encoding='utf-8')
-            print(f"  ✓ Removed duplicate FAQPage from {file_path.name}")
-            return True
-    
-    # Pattern 2: FAQPage inside @graph array
-    # Look for the FAQPage object inside a @graph, followed by a closing brace and bracket
-    pattern2 = r',\s*\n\s*\{\s*\n\s*"@type":\s*"FAQPage",\s*\n\s*"mainEntity":\s*\[.*?\]\s*\n\s*\}\s*\n\s*\]'
-    
-    if re.search(pattern2, content, re.DOTALL):
-        print("  Removing FAQPage from @graph (pattern 2)...")
-        # Replace with just the closing bracket (removes the FAQPage and its comma)
-        content = re.sub(pattern2, '\n\t  ]\n', content, count=1, flags=re.DOTALL)
-        if content != original_content:
-            file_path.write_text(content, encoding='utf-8')
-            print(f"  ✓ Removed duplicate FAQPage from {file_path.name}")
-            return True
-    
-    print(f"  ⚠️  Could not match known patterns - manual review needed")
-    return False
+    print(f"  Found {faqpage_count} FAQPage schemas")
+
+    updated_content = _remove_standalone_faqpage(content)
+    if updated_content == content:
+        updated_content = _remove_faqpage_from_graph(content)
+
+    if updated_content == original_content:
+        print("  ⚠️  Could not match known patterns - manual review needed")
+        return False
+
+    file_path.write_text(updated_content, encoding="utf-8")
+    print(f"  ✓ Removed duplicate FAQPage from {file_path.name}")
+    return True
 
 
 def main():

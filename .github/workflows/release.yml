@@ -12,8 +12,8 @@ on:
         type: boolean
         default: false
 
-# Restrict top-level permissions to minimum required defaults
-permissions: read-all
+# Jobs declare only the permissions they require.
+permissions: {}
 
 jobs:
   prepare:
@@ -86,6 +86,9 @@ jobs:
             ${{ runner.os }}-npm-docs-
             ${{ runner.os }}-npm-
 
+      - name: Install lockfile-pinned dependencies
+        run: npm ci --ignore-scripts
+
       - name: Ensure docs directory exists
         run: |
           echo "📁 Ensuring docs directory exists..."
@@ -114,14 +117,11 @@ jobs:
           echo "========================================" >> docs/html-validation.txt
           echo "" >> docs/html-validation.txt
           
-          # Install html-validate if not available
-          npm install -g html-validate 2>/dev/null || true
-          
           # Validate main HTML files
           for file in *.html; do
             if [ -f "$file" ]; then
               echo "Validating: $file" >> docs/html-validation.txt
-              npx html-validate "$file" >> docs/html-validation.txt 2>&1 || echo "  ⚠️  Validation warnings/errors found" >> docs/html-validation.txt
+              ./node_modules/.bin/html-validate "$file" >> docs/html-validation.txt 2>&1 || echo "  ⚠️  Validation warnings/errors found" >> docs/html-validation.txt
               echo "" >> docs/html-validation.txt
             fi
           done

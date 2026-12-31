@@ -26,10 +26,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup GitHub CLI
-        run: |
-          echo "${{ secrets.GITHUB_TOKEN }}" | gh auth login --with-token
-
       - name: Remove existing labels (if requested)
         if: github.event.inputs.recreate_all == 'true'
         run: |
@@ -38,6 +34,8 @@ jobs:
             echo "Deleting: $label"
             gh label delete "$label" --confirm || echo "Failed to delete: $label"
           done
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Create Labels
         run: |
@@ -138,11 +136,15 @@ jobs:
           create_or_update_label "question" "d876e3" "Further information is requested"
 
           echo "✅ Label setup complete!"
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Verify Labels
         run: |
           echo "📋 Current repository labels:"
           gh label list --limit 100
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Test Labeler Configuration
         run: |
@@ -166,6 +168,8 @@ jobs:
               echo "❌ Missing key label: $label"
             fi
           done
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Summary
         run: |
@@ -182,3 +186,5 @@ jobs:
           echo "   - Size-based labels (xs, s, m, l, xl)"
           echo "   - Content-type specific labels"
           echo "   - Security and compliance tracking"
+        env:
+          GH_TOKEN: ${{ github.token }}
