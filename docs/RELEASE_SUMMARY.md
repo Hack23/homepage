@@ -1,7 +1,7 @@
-# Release v1.0.70
+# Release v1.0.71
 
-**Release Date:** 2026-12-22 19:53:34 UTC
-**Commit:** `5f057f1daf54ce8e6f1361796be4905fdd0a3ce9`
+**Release Date:** 2026-12-31 09:23:41 UTC
+**Commit:** `612ad208ad0ee65a599abb07ad964808e898afd4`
 **Pre-release:** false
 
 ## Documentation Generated
@@ -25,4 +25,4 @@ This release includes:
 - 📦 SBOM attestation
 - ✅ SLSA build verification
 
-View all artifacts at: https://github.com/Hack23/homepage/releases/tag/v1.0.70
+View all artifacts at: https://github.com/Hack23/homepage/releases/tag/v1.0.71
