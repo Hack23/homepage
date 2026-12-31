@@ -94,7 +94,7 @@ This is a static HTML/CSS website with automated CI/CD pipelines and comprehensi
 - **Browser Testing:** Chrome/Chromium for browser-based audits
 - **CI/CD:** GitHub Actions with automated deployments
 
-These minimum versions come from `package.json`; GitHub Actions currently use Node.js 26. Run `npm ci` to install the lockfile-pinned, development-only toolchain. It includes HTMLHint, html-validate, Linkinator, npm-check-updates, CSS/HTML/JavaScript minification tools, and local MCP/Playwright tooling. The deployed site does not require Node.js.
+These minimum versions come from `package.json`; GitHub Actions currently use Node.js 26. Run `npm ci` to install the lockfile-pinned, development-only toolchain. It includes HTMLHint, html-validate, Linkinator, npm-check-updates, CSS and JavaScript minification tools, and local MCP/Playwright tooling. The deployed site does not require Node.js.
 
 ### 🧰 Available npm Scripts
 
